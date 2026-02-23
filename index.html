@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCheck - At-Home Diagnostic Lab Services</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Animate On Scroll Library -->
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #fcfcfd; color: #1e293b; scroll-behavior: smooth; overflow-x: hidden; }
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.3); }
+        
+        .hero-bg { 
+            background-image: url('https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&q=80&w=1600'); 
+            background-size: cover; 
+            background-position: center;
+            animation: slowZoom 20s infinite alternate linear;
+        }
+        @keyframes slowZoom {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        .step-card { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .step-card:hover { transform: translateY(-10px) scale(1.02); }
+        
+        .chart-container { position: relative; width: 100%; height: 300px; }
+        .search-focus:focus-within { ring: 4px solid rgba(14, 165, 233, 0.2); border-color: #0ea5e9; }
+
+        .float-anim { animation: float 3s ease-in-out infinite; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .img-card-overlay {
+            background: linear-gradient(to top, rgba(15, 23, 42, 0.8) 0%, transparent 60%);
+        }
+
+        /* AI Modal Styles */
+        .ai-modal { display: none; position: fixed; inset: 0; z-index: 100; align-items: center; justify-content: center; padding: 1rem; }
+        .ai-modal.active { display: flex; }
+        .ai-backdrop { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); }
+        
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #0ea5e9;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .typing-dot { width: 4px; height: 4px; background: #94a3b8; border-radius: 50%; animation: bounce 1.4s infinite ease-in-out; }
+        .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1.0); } }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Navbar -->
+    <nav class="sticky top-0 z-50 glass border-b border-slate-100">
+        <div class="max-w-7xl mx-auto px-4 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-2" data-aos="fade-right">
+                <span class="text-3xl float-anim">🔬</span>
+                <span class="text-2xl font-extrabold tracking-tight text-slate-900">Medi<span class="text-sky-600">Check</span></span>
+            </div>
+            
+            <div class="hidden lg:flex flex-1 max-w-md mx-8" data-aos="fade-down">
+                <div class="relative w-full">
+                    <input type="text" placeholder="Search tests..." class="w-full bg-slate-100 border-none rounded-full py-2 px-10 text-sm focus:ring-2 focus:ring-sky-500 outline-none transition-all">
+                    <span class="absolute left-3 top-2.5 opacity-40">🔍</span>
+                </div>
+            </div>
+
+            <div class="hidden md:flex items-center gap-8 font-semibold text-slate-600" data-aos="fade-left">
+                <a href="#about" class="hover:text-sky-600 transition">About</a>
+                <a href="#services" class="hover:text-sky-600 transition">Services</a>
+                <button onclick="openAIModal('recommend')" class="text-sky-600 hover:text-sky-700 transition flex items-center gap-1">
+                    ✨ AI Recommender
+                </button>
+                <button class="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-full transition shadow-lg shadow-sky-200">
+                    Book a Test
+                </button>
+            </div>
+            
+            <div class="md:hidden text-2xl">☰</div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative bg-slate-900 pt-24 pb-48 overflow-hidden">
+        <div class="absolute inset-0 opacity-30 hero-bg"></div>
+        <div class="absolute inset-0 bg-gradient-to-b from-slate-900/40 via-slate-900/80 to-slate-900"></div>
+        
+        <div class="relative max-w-7xl mx-auto px-4 text-center">
+            <div class="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30 mb-8" data-aos="zoom-in">
+                ✨ NABL Certified Labs • Home Sample Collection
+            </div>
+            <h1 class="text-5xl md:text-8xl font-black text-white mb-6 leading-tight" data-aos="fade-up" data-aos-delay="100">
+                Healthcare that <br><span class="text-sky-400">Comes to You</span>
+            </h1>
+            <p class="text-xl text-slate-300 max-w-2xl mx-auto mb-12 font-light" data-aos="fade-up" data-aos-delay="200">
+                Skip the clinic queue. Get accurate blood test reports in under 12 hours with professional home sample collection.
+            </p>
+
+            <!-- Main Search Bar -->
+            <div class="max-w-3xl mx-auto mb-8" data-aos="fade-up" data-aos-delay="300">
+                <div class="relative search-focus bg-white rounded-2xl md:rounded-[2.5rem] p-2.5 flex flex-col md:flex-row shadow-2xl transition-all border-2 border-transparent">
+                    <div class="flex-1 flex items-center px-6 py-3 border-b md:border-b-0 md:border-r border-slate-100">
+                        <span class="mr-3 text-xl opacity-50">🔍</span>
+                        <input type="text" id="main-search" placeholder="Search for 'Full Body Checkup'..." class="w-full bg-transparent border-none focus:ring-0 text-slate-800 font-medium placeholder:text-slate-400">
+                    </div>
+                    <div class="flex items-center px-6 py-3 bg-slate-50 md:bg-transparent rounded-xl md:rounded-none">
+                        <span class="mr-2 opacity-50">📍</span>
+                        <select class="bg-transparent border-none focus:ring-0 text-slate-600 font-bold text-sm outline-none">
+                            <option>Medak</option>
+                            <option>Hyderabad</option>
+                            <option>Sangareddy</option>
+                            <option>Pune</option>
+                        </select>
+                    </div>
+                    <button class="mt-2 md:mt-0 md:ml-2 px-10 py-4 bg-sky-600 hover:bg-sky-500 text-white font-extrabold rounded-2xl md:rounded-[2rem] transition shadow-lg hover:shadow-sky-400/30 whitespace-nowrap">
+                        Search Tests
+                    </button>
+                </div>
+                
+                <div class="mt-8 flex flex-wrap justify-center gap-3">
+                    <button onclick="openAIModal('recommend')" class="px-6 py-3 bg-white/10 hover:bg-white/20 border border-sky-400/30 text-white font-bold rounded-2xl transition-all flex items-center gap-2">
+                        <span>✨ Describe Symptoms to AI</span>
+                    </button>
+                    <button onclick="openAIModal('decode')" class="px-6 py-3 bg-white/10 hover:bg-white/20 border border-emerald-400/30 text-white font-bold rounded-2xl transition-all flex items-center gap-2">
+                        <span>✨ Decode Report Markers</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 -mt-24 relative z-10">
+        <!-- Trust Banner / Stats -->
+        <section class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-24">
+            <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-100 text-center group transition hover:bg-sky-600" data-aos="fade-up" data-aos-delay="100">
+                <div class="text-4xl mb-4 group-hover:scale-110 transition">🏠</div>
+                <h3 class="font-bold text-slate-900 group-hover:text-white transition">Home Pickup</h3>
+                <p class="text-sm text-slate-500 mt-2 group-hover:text-sky-100 transition">Sample pickup within 60 mins</p>
+            </div>
+            <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-100 text-center group transition hover:bg-sky-600" data-aos="fade-up" data-aos-delay="200">
+                <div class="text-4xl mb-4 group-hover:scale-110 transition">⚡</div>
+                <h3 class="font-bold text-slate-900 group-hover:text-white transition">Express Results</h3>
+                <p class="text-sm text-slate-500 mt-2 group-hover:text-sky-100 transition">Digital reports in 12 hours</p>
+            </div>
+            <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-100 text-center group transition hover:bg-sky-600" data-aos="fade-up" data-aos-delay="300">
+                <div class="text-4xl mb-4 group-hover:scale-110 transition">🏆</div>
+                <h3 class="font-bold text-slate-900 group-hover:text-white transition">NABL Certified</h3>
+                <p class="text-sm text-slate-500 mt-2 group-hover:text-sky-100 transition">Gold standard lab accuracy</p>
+            </div>
+            <div class="bg-white p-8 rounded-3xl shadow-xl border border-slate-100 text-center group transition hover:bg-sky-600" data-aos="fade-up" data-aos-delay="400">
+                <div class="text-4xl mb-4 group-hover:scale-110 transition">💰</div>
+                <h3 class="font-bold text-slate-900 group-hover:text-white transition">Massive Savings</h3>
+                <p class="text-sm text-slate-500 mt-2 group-hover:text-sky-100 transition">Save up to 60% on packages</p>
+            </div>
+        </section>
+
+        <!-- About Us Section -->
+        <section id="about" class="mb-32">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+                <div data-aos="fade-right">
+                    <div class="inline-flex items-center px-4 py-1.5 rounded-full text-sm font-bold bg-sky-50 text-sky-600 border border-sky-100 mb-6 uppercase tracking-widest">
+                        About Us
+                    </div>
+                    <h2 class="text-4xl md:text-5xl font-black text-slate-900 mb-6 leading-tight">
+                        Revolutionizing <span class="text-sky-600">Diagnostics</span> with Halavath Srikanth Jadhav
+                    </h2>
+                    <p class="text-slate-600 text-lg mb-6 leading-relaxed">
+                        Under the leadership of **Halavath Srikanth Jadhav**, MediCheck has become a pioneer in the diagnostic space. Our mission is to ensure that every citizen of Telangana and beyond has access to precise medical insights without leaving their home.
+                    </p>
+                    <p class="text-slate-600 text-lg mb-8 leading-relaxed">
+                        From our central operations in Medak, we combine advanced laboratory technology with a dedicated phlebotomy team to deliver trust and convenience with every sample collected.
+                    </p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-6 rounded-3xl bg-white border border-slate-100 shadow-sm transition hover:shadow-md">
+                            <h4 class="font-extrabold text-slate-900 mb-2">Our Vision</h4>
+                            <p class="text-sm text-slate-500">Led by Srikanth Jadhav, we aim to make healthcare empathy-driven and technology-first.</p>
+                        </div>
+                        <div class="p-6 rounded-3xl bg-white border border-slate-100 shadow-sm transition hover:shadow-md">
+                            <h4 class="font-extrabold text-slate-900 mb-2">Our Promise</h4>
+                            <p class="text-sm text-slate-500">Unmatched clinical accuracy processed in the heart of Medak, Telangana.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative" data-aos="fade-left">
+                    <img src="https://images.unsplash.com/photo-1579154341098-e4e158cc7f55?auto=format&fit=crop&q=80&w=800" alt="Healthcare Professionals" class="rounded-[3rem] shadow-2xl relative z-10 border-8 border-white">
+                    <div class="absolute -top-10 -right-10 w-64 h-64 bg-sky-200 rounded-full blur-3xl opacity-30"></div>
+                    <div class="absolute bottom-10 -left-10 glass p-8 rounded-3xl z-20 shadow-xl border-sky-100" data-aos="zoom-in" data-aos-delay="400">
+                        <div class="text-sky-600 font-black text-4xl mb-1">5M+</div>
+                        <div class="text-sm text-slate-500 font-bold uppercase tracking-widest">Lives Impacted</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Test Categories with Real Images -->
+        <section id="services" class="mb-24">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
+                <div data-aos="fade-right">
+                    <h2 class="text-4xl font-black text-slate-900 tracking-tight">Popular <span class="text-sky-600">Health Packages</span></h2>
+                    <p class="text-slate-500 mt-2">Comprehensive screening for you and your family.</p>
+                </div>
+                <button class="text-sky-600 font-bold hover:underline" data-aos="fade-left">View All 500+ Tests →</button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <!-- Package 1 -->
+                <div class="group relative rounded-3xl overflow-hidden shadow-lg h-96" data-aos="zoom-in" data-aos-delay="100">
+                    <img src="https://images.unsplash.com/photo-1576091160550-2173dba999ef?auto=format&fit=crop&q=80&w=600" alt="Full Body Checkup" class="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-110">
+                    <div class="absolute inset-0 img-card-overlay"></div>
+                    <div class="absolute bottom-0 left-0 p-8 w-full">
+                        <div class="bg-sky-500 text-white text-[10px] font-bold px-2 py-1 rounded w-fit mb-3">BEST SELLER</div>
+                        <h3 class="text-2xl font-bold text-white mb-2">Advance Full Body</h3>
+                        <p class="text-slate-200 text-sm mb-4">Includes 85+ vital parameters.</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-white font-bold text-xl">₹1,499 <span class="line-through text-slate-400 text-sm">₹2,999</span></span>
+                            <button class="bg-white text-slate-900 px-4 py-2 rounded-xl font-bold text-sm hover:bg-sky-400 hover:text-white transition">Book</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Package 2 -->
+                <div class="group relative rounded-3xl overflow-hidden shadow-lg h-96" data-aos="zoom-in" data-aos-delay="200">
+                    <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&q=80&w=600" alt="Diabetes Care" class="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-110">
+                    <div class="absolute inset-0 img-card-overlay"></div>
+                    <div class="absolute bottom-0 left-0 p-8 w-full">
+                        <div class="bg-orange-500 text-white text-[10px] font-bold px-2 py-1 rounded w-fit mb-3">VITAL</div>
+                        <h3 class="text-2xl font-bold text-white mb-2">Diabetes Screen</h3>
+                        <p class="text-slate-200 text-sm mb-4">HbA1c + Fasting Blood Sugar.</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-white font-bold text-xl">₹499 <span class="line-through text-slate-400 text-sm">₹899</span></span>
+                            <button class="bg-white text-slate-900 px-4 py-2 rounded-xl font-bold text-sm hover:bg-sky-400 hover:text-white transition">Book</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- Package 3 -->
+                <div class="group relative rounded-3xl overflow-hidden shadow-lg h-96" data-aos="zoom-in" data-aos-delay="300">
+                    <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&q=80&w=600" alt="Vitamin Test" class="absolute inset-0 w-full h-full object-cover transition duration-500 group-hover:scale-110">
+                    <div class="absolute inset-0 img-card-overlay"></div>
+                    <div class="absolute bottom-0 left-0 p-8 w-full">
+                        <div class="bg-emerald-500 text-white text-[10px] font-bold px-2 py-1 rounded w-fit mb-3">POPULAR</div>
+                        <h3 class="text-2xl font-bold text-white mb-2">Vitamin Profile</h3>
+                        <p class="text-slate-200 text-sm mb-4">Vitamin D + Vitamin B12.</p>
+                        <div class="flex justify-between items-center">
+                            <span class="text-white font-bold text-xl">₹999 <span class="line-through text-slate-400 text-sm">₹1,999</span></span>
+                            <button class="bg-white text-slate-900 px-4 py-2 rounded-xl font-bold text-sm hover:bg-sky-400 hover:text-white transition">Book</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Lab Tech Showcase -->
+        <section class="mb-24 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div class="relative" data-aos="fade-right">
+                <div class="absolute -top-10 -left-10 w-40 h-40 bg-sky-200 rounded-full blur-3xl opacity-50"></div>
+                <img src="https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&q=80&w=800" alt="Advanced Laboratory" class="rounded-[3rem] shadow-2xl relative z-10 border-8 border-white">
+                <div class="absolute -bottom-6 -right-6 glass p-6 rounded-3xl z-20 shadow-xl border-sky-100" data-aos="zoom-in" data-aos-delay="400">
+                    <div class="text-sky-600 font-black text-3xl">99.9%</div>
+                    <div class="text-xs text-slate-500 font-bold uppercase tracking-widest">Accuracy Rate</div>
+                </div>
+            </div>
+            <div data-aos="fade-left">
+                <h2 class="text-4xl font-black text-slate-900 mb-6">World-Class <span class="text-sky-600">Diagnostic Technology</span></h2>
+                <p class="text-slate-600 text-lg mb-8 leading-relaxed">
+                    Our laboratory is equipped with state-of-the-art robotic analysis systems and supervised by highly qualified pathologists. We ensure every sample is handled with the highest clinical integrity.
+                </p>
+                <div class="grid grid-cols-2 gap-6">
+                    <div class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm">
+                        <div class="text-2xl mb-2">🌡️</div>
+                        <h4 class="font-bold text-slate-800">Cold Chain</h4>
+                        <p class="text-xs text-slate-500">Samples stored at regulated temperatures.</p>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm">
+                        <div class="text-2xl mb-2">🤖</div>
+                        <h4 class="font-bold text-slate-800">Automation</h4>
+                        <p class="text-xs text-slate-500">Robotic handling to prevent human error.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Turnaround Time Chart -->
+        <section class="mb-24 bg-white rounded-[3rem] p-10 md:p-16 shadow-2xl border border-slate-50 overflow-hidden relative" data-aos="fade-up">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 class="text-4xl font-black text-slate-900 mb-6 tracking-tight">Data-Driven <span class="text-sky-600">Reliability</span></h2>
+                    <p class="text-slate-600 text-lg mb-8">We track our performance live. Our logistics network ensures that samples reach the lab faster, and you get your results sooner.</p>
+                    
+                    <div class="space-y-4">
+                        <div class="flex items-center gap-4 p-5 rounded-3xl bg-sky-50 border border-sky-100 transition hover:bg-white hover:shadow-md cursor-default">
+                            <span class="h-14 w-14 flex items-center justify-center bg-white rounded-2xl shadow-sm text-3xl float-anim">📋</span>
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-lg">Digital Smart Reports</h4>
+                                <p class="text-sm text-slate-500">Historical trend charts included in every report.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-4 p-5 rounded-3xl bg-sky-50 border border-sky-100 transition hover:bg-white hover:shadow-md cursor-default">
+                            <span class="h-14 w-14 flex items-center justify-center bg-white rounded-2xl shadow-sm text-3xl">🧪</span>
+                            <div>
+                                <h4 class="font-bold text-slate-900 text-lg">Auto-Verification</h4>
+                                <p class="text-sm text-slate-500">AI-assisted verification for faster sign-off.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg-slate-50 rounded-3xl p-8 border border-slate-200">
+                    <h4 class="text-center font-bold text-slate-500 uppercase text-xs tracking-widest mb-6">Average Report Turnaround (Hours)</h4>
+                    <div class="chart-container">
+                        <canvas id="tatChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Gemini AI Modal -->
+    <div id="aiModal" class="ai-modal">
+        <div class="ai-backdrop" onclick="closeAIModal()"></div>
+        <div class="relative bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-300">
+            <div class="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <div class="flex items-center gap-3">
+                    <span id="modalIcon" class="text-3xl">✨</span>
+                    <div>
+                        <h3 id="modalTitle" class="text-xl font-bold text-slate-900">AI Assistant</h3>
+                        <p class="text-xs text-slate-500 uppercase font-bold tracking-widest">Powered by Gemini AI</p>
+                    </div>
+                </div>
+                <button onclick="closeAIModal()" class="w-10 h-10 rounded-full hover:bg-slate-200 transition flex items-center justify-center text-slate-400">✕</button>
+            </div>
+            
+            <div class="p-8">
+                <div id="aiInputSection">
+                    <label id="aiLabel" class="block text-sm font-bold text-slate-700 mb-2">Describe how you feel or paste report markers:</label>
+                    <textarea id="aiInput" rows="4" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 focus:ring-2 focus:ring-sky-500 focus:border-sky-500 outline-none transition-all placeholder:text-slate-400 text-slate-700" placeholder="E.g., I've been feeling extremely tired and having frequent headaches lately..."></textarea>
+                    
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <span class="text-xs font-bold text-slate-400">Suggestions:</span>
+                        <button onclick="fillAIInput('I am feeling constantly fatigued and cold.')" class="text-xs bg-sky-50 text-sky-600 px-3 py-1 rounded-full border border-sky-100 hover:bg-sky-100 transition">Fatigue</button>
+                        <button onclick="fillAIInput('What does HbA1c 6.8% mean?')" class="text-xs bg-emerald-50 text-emerald-600 px-3 py-1 rounded-full border border-emerald-100 hover:bg-emerald-100 transition">Decode Lab Marker</button>
+                    </div>
+
+                    <button onclick="processAIRequest()" id="aiSubmitBtn" class="w-full mt-6 py-4 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-2xl shadow-lg transition flex items-center justify-center gap-2">
+                        <span>✨ Generate Insights</span>
+                    </button>
+                </div>
+
+                <div id="aiResponseSection" class="hidden">
+                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-100 max-h-80 overflow-y-auto">
+                        <div id="aiLoading" class="flex flex-col items-center justify-center py-8">
+                            <div class="loading-spinner mb-4"></div>
+                            <p class="text-sm font-bold text-slate-500 animate-pulse">Consulting Gemini Medical Knowledge Base...</p>
+                        </div>
+                        <div id="aiResult" class="text-slate-700 text-sm leading-relaxed prose prose-sky"></div>
+                    </div>
+                    
+                    <div class="mt-4 p-4 bg-amber-50 border border-amber-100 rounded-xl">
+                        <p class="text-[10px] text-amber-700 leading-tight">
+                            <strong>Disclaimer:</strong> This AI provides informational summaries based on medical literature. It is <strong>NOT</strong> a substitute for professional medical advice, diagnosis, or treatment. Always consult a doctor.
+                        </p>
+                    </div>
+
+                    <button onclick="resetAIModal()" class="w-full mt-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition">
+                        Ask Another Question
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cities & Trust Section -->
+    <section class="bg-slate-900 py-32 text-white overflow-hidden relative">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full opacity-10">
+            <div class="grid grid-cols-8 gap-4 rotate-12">
+                <div class="h-40 bg-white/20 rounded-2xl"></div><div class="h-40 bg-white/20 rounded-2xl"></div><div class="h-40 bg-white/20 rounded-2xl"></div><div class="h-40 bg-white/20 rounded-2xl"></div>
+                <div class="h-40 bg-white/20 rounded-2xl"></div><div class="h-40 bg-white/20 rounded-2xl"></div><div class="h-40 bg-white/20 rounded-2xl"></div><div class="h-40 bg-white/20 rounded-2xl"></div>
+            </div>
+        </div>
+        
+        <div class="relative z-10 max-w-7xl mx-auto px-4 text-center">
+            <h2 class="text-4xl md:text-5xl font-black mb-12" data-aos="fade-up">Available in <span class="text-sky-400">20+ Indian Cities</span></h2>
+            <div class="flex flex-wrap justify-center gap-4 mb-16" data-aos="zoom-in">
+                <span class="px-8 py-3 bg-white/10 rounded-2xl border border-white/20 font-bold hover:bg-white/20 transition cursor-default">Mumbai</span>
+                <span class="px-8 py-3 bg-white/10 rounded-2xl border border-white/20 font-bold hover:bg-white/20 transition cursor-default">Delhi NCR</span>
+                <span class="px-8 py-3 bg-white/10 rounded-2xl border border-white/20 font-bold hover:bg-white/20 transition cursor-default">Bangalore</span>
+                <span class="px-8 py-3 bg-white/10 rounded-2xl border border-white/20 font-bold hover:bg-white/20 transition cursor-default">Medak</span>
+            </div>
+            
+            <div class="bg-sky-500 rounded-[3rem] p-12 max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8" data-aos="flip-up">
+                <div class="text-left">
+                    <h3 class="text-3xl font-black mb-2">Ready to prioritize your health?</h3>
+                    <p class="text-sky-100 font-medium">Book your first test today and get 15% OFF.</p>
+                </div>
+                <button class="bg-white text-sky-600 px-10 py-5 rounded-[2rem] font-black text-xl shadow-2xl hover:bg-sky-50 transition active:scale-95">BOOK NOW</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 text-slate-500 py-20 border-t border-slate-900">
+        <div class="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-16 text-left">
+            <div class="col-span-1 md:col-span-2">
+                <div class="flex items-center gap-2 mb-8">
+                    <span class="text-3xl">🔬</span>
+                    <span class="text-2xl font-extrabold text-white">MediCheck</span>
+                </div>
+                <p class="max-w-sm text-sm leading-relaxed mb-8">MediCheck is India's premier digital-first diagnostic lab, bringing hospital-grade testing technology to your doorstep.</p>
+                <div class="flex gap-4">
+                    <div class="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center hover:bg-sky-600 transition cursor-pointer">f</div>
+                    <div class="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center hover:bg-sky-600 transition cursor-pointer">t</div>
+                    <div class="w-10 h-10 bg-slate-900 rounded-xl flex items-center justify-center hover:bg-sky-600 transition cursor-pointer">in</div>
+                </div>
+            </div>
+            <div>
+                <h4 class="text-white font-bold mb-6 uppercase text-xs tracking-widest text-left">Company</h4>
+                <ul class="space-y-4 text-sm font-medium text-left">
+                    <li><a href="#about" class="hover:text-white transition">About Us</a></li>
+                    <li><a href="#" class="hover:text-white transition">Privacy Policy</a></li>
+                    <li><a href="#" class="hover:text-white transition">Terms of Service</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-bold mb-6 uppercase text-xs tracking-widest text-left">Support & Contact</h4>
+                <div class="space-y-4">
+                    <p class="text-sm font-bold text-white mb-1">Founder: Halavath Srikanth Jadhav</p>
+                    <p class="text-sm font-bold text-white">📞 +91 9182831629</p>
+                    <p class="text-sm">✉️ halavathsrikanth61@gmail.com</p>
+                    <div class="mt-4 pt-4 border-t border-slate-800">
+                        <h5 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-2">Office Address</h5>
+                        <p class="text-xs leading-relaxed">
+                            Road Number 2, MRO Office Opposite,<br>
+                            Medak, Telangana, 502314
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // AI Logic & Gemini Integration
+        const apiKey = ""; // Provided at runtime
+        let currentMode = 'recommend';
+
+        function openAIModal(mode) {
+            currentMode = mode;
+            const modal = document.getElementById('aiModal');
+            const title = document.getElementById('modalTitle');
+            const label = document.getElementById('aiLabel');
+            const input = document.getElementById('aiInput');
+            const icon = document.getElementById('modalIcon');
+
+            if (mode === 'recommend') {
+                title.innerText = 'AI Test Recommender';
+                icon.innerText = '✨';
+                label.innerText = 'Describe your symptoms or health goals:';
+                input.placeholder = "E.g., I'm feeling very weak lately and losing hair. What tests should I take?";
+            } else {
+                title.innerText = 'AI Report Decoder';
+                icon.innerText = '🧪';
+                label.innerText = 'Paste lab markers or values to simplify:';
+                input.placeholder = "E.g., Bilirubin Total: 1.5 mg/dL, AST: 45 U/L. What do these mean?";
+            }
+
+            modal.classList.add('active');
+            input.focus();
+        }
+
+        function closeAIModal() {
+            document.getElementById('aiModal').classList.remove('active');
+            resetAIModal();
+        }
+
+        function fillAIInput(val) {
+            document.getElementById('aiInput').value = val;
+        }
+
+        function resetAIModal() {
+            document.getElementById('aiInputSection').classList.remove('hidden');
+            document.getElementById('aiResponseSection').classList.add('hidden');
+            document.getElementById('aiInput').value = '';
+            document.getElementById('aiResult').innerHTML = '';
+        }
+
+        async function callGemini(prompt) {
+            const systemPrompt = `
+                You are a professional medical information assistant for 'MediCheck', a diagnostic lab service. 
+                Your goal is to provide helpful, clear, and medically grounded information to users.
+                
+                If the user asks for test recommendations: 
+                - Suggest specific blood tests or packages (Full Body Checkup, Vitamin D, HbA1c, Iron Profile, etc.) 
+                - Explain briefly why those tests relate to their symptoms.
+                
+                If the user asks to decode report markers:
+                - Explain what the markers represent in simple terms.
+                - Mention if a value is typically considered normal, high, or low (use standard clinical ranges).
+                
+                ALWAYS include a clear disclaimer that you are an AI and not a doctor.
+                Format the output using HTML tags like <b>, <p>, and <ul> for readability.
+                Keep the tone empathetic and professional.
+            `;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+
+            let retries = 0;
+            const maxRetries = 5;
+
+            while (retries < maxRetries) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) throw new Error('API request failed');
+
+                    const result = await response.json();
+                    return result.candidates?.[0]?.content?.parts?.[0]?.text || "I couldn't generate a response. Please try again.";
+                } catch (error) {
+                    retries++;
+                    if (retries === maxRetries) throw error;
+                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, retries) * 1000));
+                }
+            }
+        }
+
+        async function processAIRequest() {
+            const input = document.getElementById('aiInput').value.trim();
+            if (!input) return;
+
+            document.getElementById('aiInputSection').classList.add('hidden');
+            document.getElementById('aiResponseSection').classList.remove('hidden');
+            document.getElementById('aiLoading').classList.remove('hidden');
+            document.getElementById('aiResult').innerHTML = '';
+
+            try {
+                const response = await callGemini(input);
+                document.getElementById('aiLoading').classList.add('hidden');
+                
+                // Simple markdown-to-html-ish replacement if needed, 
+                // but Gemini usually follows system instruction well
+                document.getElementById('aiResult').innerHTML = response;
+            } catch (error) {
+                document.getElementById('aiLoading').classList.add('hidden');
+                document.getElementById('aiResult').innerHTML = "<p class='text-red-500 font-bold'>Error connecting to AI assistant. Please check your connection or try again later.</p>";
+            }
+        }
+
+        // Initialize Animate On Scroll
+        AOS.init({ duration: 1000, once: true, offset: 100 });
+
+        function setSearch(val) {
+            const input = document.getElementById('main-search');
+            input.value = val;
+            input.focus();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const ctx = document.getElementById('tatChart').getContext('2d');
+            const chartGradient = ctx.createLinearGradient(0, 0, 0, 300);
+            chartGradient.addColorStop(0, 'rgba(14, 165, 233, 0.4)');
+            chartGradient.addColorStop(1, 'rgba(14, 165, 233, 0)');
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Sugar', 'CBC', 'Lipid', 'Thyroid', 'Vitamin D', 'HbA1c'],
+                    datasets: [{
+                        label: 'Avg TAT (Hrs)',
+                        data: [4, 6, 11, 8, 14, 9],
+                        fill: true,
+                        backgroundColor: chartGradient,
+                        borderColor: '#0ea5e9',
+                        borderWidth: 4,
+                        tension: 0.4,
+                        pointRadius: 6,
+                        pointBackgroundColor: '#fff',
+                        pointBorderColor: '#0ea5e9',
+                        pointBorderWidth: 3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#f1f5f9' }, ticks: { font: { weight: '600' } } },
+                        x: { grid: { display: false }, ticks: { font: { weight: '700' } } }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>
